@@ -17,6 +17,9 @@
                     <flux:navlist.item icon="home" :href="route('almacen')" :current="request()->routeIs('dashboard')" wire:navigate>
                         Almacen
                     </flux:navlist.item>
+                    <flux:navlist.item icon="home" :href="route('historial')" :current="request()->routeIs('dashboard')" wire:navigate>
+                        Historial
+                    </flux:navlist.item>
                 </flux:navlist.group>
             </flux:navlist>
 

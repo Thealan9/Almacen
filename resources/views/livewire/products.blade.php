@@ -9,8 +9,10 @@
     <hr>
     <br>
 
-    <flux:button variant="primary" wire:click="openCreateModal" color="blue">Añadir al almacén</flux:button>
-
+    <div class="flex gap-2">
+    <flux:button variant="filled" wire:click="openCreateModal" color="green">Añadir al almacén</flux:button>
+    <flux:button variant="filled" wire:click="openRemoveModal" color="green">Retirar productos del almacén</flux:button>
+    </div>
     <br><br>
 
     <div class="overflow-x-auto">
@@ -51,6 +53,53 @@
         </div>
 
     </div>
+
+    <flux:modal name="remove-product" class="md:w-96" style="width: 600px" wire:model="removeModal">
+        <div class="space-y-6">
+            <div>
+                <flux:heading size="lg">Remover existencias</flux:heading>
+                <flux:text class="mt-2">Elige el producto y la cantidad requerida</flux:text>
+            </div>
+
+
+            <form wire:submit.prevent="removeProds" class="space-y-4">
+                <div>
+                    <flux:label for="id_prod">Producto </flux:label>
+                    <flux:select wire:model="id_prod" placeholder="Elige tu producto" required >
+                    @foreach ($prods as $producto)
+                    <flux:select.option value="{{ $producto->id }}">{{ $producto->id }} - {{ $producto->nombre }}</flux:select.option>
+                    @endforeach
+                    </flux:select>
+
+                    @error('id_prod')
+                        <span class="text-red-500">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                <div>
+                    <flux:label for="cantidadRemover">Cantidad </flux:label>
+                    <flux:input type="number" id="cantidadRemover" wire:model="cantidadRemover" required />
+                    @error('cantidadRemover')
+                        <span class="text-red-500">{{ $message }}</span>
+                    @enderror
+                </div>
+
+
+
+                <br><br>
+
+                <div class="flex justify-end">
+                    <flux:modal.close name="crear-product" class="mr-2">
+                        <flux:button type="button" variant="filled">Cerrar</flux:button>
+                    </flux:modal.close>
+
+                    <flux:button type="submit" variant="primary">Confirmar</flux:button>
+                </div>
+            </form>
+
+
+        </div>
+    </flux:modal>
 
 
 

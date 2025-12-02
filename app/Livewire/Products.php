@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Registro as LivewireRegistro;
 use App\Models\Product;
+use App\Models\Registro;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -26,14 +28,20 @@ class Products extends Component
     public $editprecio;
     public $editcantidad;
 
+    //campos para remover
+    public $id_prod;
+    public $cantidadRemover;
+
     //control de modales
     public $createModal = false;
     public $showModal = false;
     public $editModal = false;
     public $deleteModal = false;
+    public $removeModal = false;
     public $ProdSeleccionado;
     public $ProdEditando;
     public $ProdEliminar;
+    public $ProdSacar;
 
     //reglas de validación
     protected $rules = [
@@ -58,6 +66,12 @@ class Products extends Component
         $this->resetErrorBag();
     }
 
+     public function openRemoveModal()
+    {
+        $this->removeModal = true;
+    }
+
+
     //Mostrar modal de creación
     public function openCreateModal()
     {
@@ -68,12 +82,20 @@ class Products extends Component
     //guardar producto
     public function save(){
         $this->validate();
-        Product::create([
+        $product = Product::create([
             'nombre' => $this->nombre,
             'descripcion' => $this->descripcion,
             'categoria' => $this->categoria,
             'precio' => $this->precio,
             'cantidad' => $this->cantidad,
+        ]);
+
+        Registro::create([
+            'producto_id' => $product-> id,
+            'tipo' => 'entrada',
+            'producto_nombre'=>$product ->nombre,
+            'cantidad_movida' => $product->cantidad,
+            'total'=> $product->cantidad,
         ]);
         $this->resetCreateForm();
         $this->createModal = false;
@@ -103,6 +125,10 @@ class Products extends Component
     //Actualizar prod
     public function update()
     {
+        $stockAnterior = $this->ProdEditando->cantidad;
+        $stockNuevo = $this->editcantidad;
+        $diferencia = $stockNuevo - $stockAnterior;
+
         $this->validate([
             'editnombre' => 'required|string|max:255',
             'editdescripcion' => 'required|max:255',
@@ -119,6 +145,24 @@ class Products extends Component
             'cantidad' => $this->editcantidad,
         ]);
 
+        if ($diferencia != 0) {
+                Registro::create([
+                    'producto_id' => $this->ProdEditando->id,
+                    'tipo' => 'edicion',
+                    'producto_nombre' => $this->ProdEditando->nombre,
+                    'cantidad_movida' => $diferencia,
+                    'total' => $stockNuevo,
+                ]);
+            } else{
+                Registro::create([
+                    'producto_id' => $this->ProdEditando->id,
+                    'tipo' => 'edicion',
+                    'producto_nombre' => $this->ProdEditando->nombre,
+                    'cantidad_movida' => '0' ,
+                    'total' => $stockNuevo,
+                ]);
+            }
+
         $this->resetEditForm();
         $this->editModal = false;
         session()->flash('message', 'Producto actualizado exitosamente');
@@ -134,8 +178,17 @@ class Products extends Component
     //eliminar prod
     public function delete()
     {
+         Registro::create([
+                    'producto_id' => $this->ProdEliminar->id,
+                    'tipo' => 'eliminado',
+                    'producto_nombre' => $this->ProdEliminar->nombre,
+                    'cantidad_movida' => '0' ,
+                    'total' => $this->ProdEliminar->cantidad,
+                ]);
+
         $prod = Product::findOrFail($this->ProdEliminar->id);
         $prod->delete();
+
 
         $this->deleteModal = false;
         $this->ProdEliminar = null;
@@ -146,6 +199,42 @@ class Products extends Component
         $this->previousPage();
         }
     }
+
+  public function removeProds()
+{
+    $this->validate([
+        'id_prod' => 'required|exists:products,id',
+        'cantidadRemover' => 'required|numeric|min:1',
+    ]);
+
+    $this->ProdSacar = Product::findOrFail($this->id_prod);
+
+    if ($this->ProdSacar->cantidad < $this->cantidadRemover) {
+        $this->addError('cantidadRemover', 'No puedes sacar más productos de los que existen en inventario.');
+        return;
+    }
+
+    $stockAnterior = $this->ProdSacar->cantidad;
+    $stockNuevo = $stockAnterior - $this->cantidadRemover;
+    $cantidadRemover = $this->cantidadRemover-$this->cantidadRemover-$this->cantidadRemover;
+
+
+    $this->ProdSacar->update([
+        'cantidad' => $stockNuevo,
+    ]);
+
+    Registro::create([
+        'producto_id'     => $this->ProdSacar->id,
+        'tipo'            => 'salida',
+        'producto_nombre' => $this->ProdSacar->nombre,
+        'cantidad_movida' => $cantidadRemover,
+        'total'           => $stockNuevo,
+    ]);
+
+    $this->reset(['id_prod', 'cantidadRemover', 'ProdSacar']);
+    $this->removeModal = false;
+    session()->flash('message', 'Existencias removidas exitosamente');
+}
 
     public function render()
     {
